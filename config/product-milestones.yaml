@@ -1,0 +1,61 @@
+products:
+  - name: "Product Alpha"
+    therapeutic_area: oncology
+    indication: "Advanced non-small cell lung cancer (NSCLC), PD-L1 positive"
+    milestones:
+      - name: "Phase III data readout"
+        date: "2026-Q2"
+        publication_needs:
+          - type: "Original research"
+            title: "Primary endpoint manuscript — overall survival"
+            journal_target: "N Engl J Med"
+            priority: 1
+          - type: "Original research"
+            title: "Biomarker subgroup analysis — PD-L1 expression and outcomes"
+            journal_target: "J Clin Oncol"
+            priority: 2
+      - name: "Regulatory submission"
+        date: "2026-Q4"
+        publication_needs:
+          - type: "Review"
+            title: "Comprehensive safety profile review across clinical program"
+            journal_target: "Lancet Oncol"
+            priority: 1
+          - type: "Original research"
+            title: "Real-world evidence: treatment patterns in PD-L1+ NSCLC"
+            journal_target: "J Thorac Oncol"
+            priority: 2
+      - name: "Advisory committee meeting"
+        date: "2027-Q1"
+        publication_needs:
+          - type: "Editorial"
+            title: "KOL commentary on clinical significance"
+            journal_target: "N Engl J Med"
+            priority: 1
+          - type: "Systematic review"
+            title: "Updated systematic review: checkpoint inhibitors in NSCLC"
+            journal_target: "JAMA Oncol"
+            priority: 2
+
+  - name: "Product Beta"
+    therapeutic_area: immunology
+    indication: "Moderate-to-severe rheumatoid arthritis, inadequate response to csDMARDs"
+    milestones:
+      - name: "Phase II interim analysis"
+        date: "2026-Q3"
+        publication_needs:
+          - type: "Original research"
+            title: "Dose-response analysis — ACR response rates across dose cohorts"
+            journal_target: "Ann Rheum Dis"
+            priority: 1
+          - type: "Original research"
+            title: "Patient-reported outcomes: PROMIS and HAQ-DI endpoints"
+            journal_target: "Arthritis Rheumatol"
+            priority: 2
+      - name: "Phase III initiation"
+        date: "2026-Q4"
+        publication_needs:
+          - type: "Review"
+            title: "Mechanism of action and scientific rationale for Phase III design"
+            journal_target: "Ann Rheum Dis"
+            priority: 1

@@ -1,0 +1,61 @@
+[
+  {
+    "pmid": "39876543",
+    "title": "Pembrolizumab plus chemotherapy versus chemotherapy alone in PD-L1-positive non-small-cell lung cancer: 5-year outcomes from KEYNOTE-189",
+    "authors": [
+      {"name": "Rodriguez M", "affiliation": "Memorial Sloan Kettering Cancer Center, New York, NY"},
+      {"name": "Chen L", "affiliation": "University of California San Francisco, San Francisco, CA"},
+      {"name": "Patel A", "affiliation": "MD Anderson Cancer Center, Houston, TX"}
+    ],
+    "journal": "J Clin Oncol",
+    "volume": "44",
+    "issue": "8",
+    "pages": "876-885",
+    "doi": "10.1200/JCO.24.00123",
+    "publication_date": "2026-03-01",
+    "epub_date": "2026-02-15",
+    "abstract": "PURPOSE: To report 5-year outcomes from KEYNOTE-189, evaluating pembrolizumab plus pemetrexed-platinum chemotherapy versus placebo plus pemetrexed-platinum in previously untreated, metastatic, non-squamous NSCLC... RESULTS: At 5 years, the pembrolizumab arm demonstrated sustained overall survival benefit (HR 0.67, 95% CI 0.55-0.82; p<0.001) across all PD-L1 expression subgroups...",
+    "mesh_terms": ["Lung Neoplasms", "Carcinoma, Non-Small-Cell Lung", "Antineoplastic Combined Chemotherapy Protocols", "Programmed Cell Death 1 Receptor"],
+    "publication_types": ["Randomized Controlled Trial", "Multicenter Study"],
+    "therapeutic_area": "oncology"
+  },
+  {
+    "pmid": "39865432",
+    "title": "IL-17A inhibition with ixekizumab in rheumatoid arthritis patients with inadequate response to biologic DMARDs: a systematic review and meta-analysis",
+    "authors": [
+      {"name": "Yamamoto K", "affiliation": "University of Tokyo Hospital, Tokyo, Japan"},
+      {"name": "Smolen JS", "affiliation": "Medical University of Vienna, Vienna, Austria"},
+      {"name": "van der Heijde D", "affiliation": "Leiden University Medical Center, Leiden, Netherlands"}
+    ],
+    "journal": "Ann Rheum Dis",
+    "volume": "85",
+    "issue": "3",
+    "pages": "321-334",
+    "doi": "10.1136/ard-2025-229876",
+    "publication_date": "2026-03-05",
+    "epub_date": "2026-02-20",
+    "abstract": "OBJECTIVES: To evaluate the efficacy and safety of IL-17A inhibitors in biologic-naive and biologic-experienced RA patients through meta-analysis of randomized controlled trials. METHODS: Systematic search of PubMed, Embase, and Cochrane through December 2025... RESULTS: 12 RCTs (n=4,892 patients) were included. ACR20 response was significantly higher with IL-17A inhibition versus placebo (RR 1.45, 95% CI 1.32-1.60)...",
+    "mesh_terms": ["Arthritis, Rheumatoid", "Interleukin-17", "Antirheumatic Agents", "Biological Therapy"],
+    "publication_types": ["Systematic Review", "Meta-Analysis"],
+    "therapeutic_area": "immunology"
+  },
+  {
+    "pmid": "39854321",
+    "title": "Tumor mutational burden as a predictive biomarker for checkpoint inhibitor response in solid tumors: real-world evidence from 15,000 patients",
+    "authors": [
+      {"name": "Zhang W", "affiliation": "Dana-Farber Cancer Institute, Boston, MA"},
+      {"name": "Hellmann MD", "affiliation": "Memorial Sloan Kettering Cancer Center, New York, NY"}
+    ],
+    "journal": "Nature Medicine",
+    "volume": "32",
+    "issue": "3",
+    "pages": "445-456",
+    "doi": "10.1038/s41591-026-02345-6",
+    "publication_date": "2026-03-10",
+    "epub_date": "2026-03-03",
+    "abstract": "Real-world analysis of 15,423 patients across 24 solid tumor types treated with checkpoint inhibitors at major US academic centers demonstrated that high tumor mutational burden (TMB-H, ≥10 mut/Mb) predicted improved overall survival (HR 0.71, 95% CI 0.66-0.77) independent of PD-L1 expression and tumor histology...",
+    "mesh_terms": ["Neoplasms", "Immune Checkpoint Inhibitors", "Biomarkers, Tumor", "Mutation Rate"],
+    "publication_types": ["Observational Study", "Multicenter Study"],
+    "therapeutic_area": "oncology"
+  }
+]

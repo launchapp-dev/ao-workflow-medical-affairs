@@ -1,0 +1,35 @@
+engagement_tiers:
+  tier_1:
+    description: "Strategic KOLs — frequent engagement, advisory board candidates"
+    min_publications: 10
+    outreach_cadence_days: 30
+  tier_2:
+    description: "Important KOLs — regular engagement"
+    min_publications: 5
+    outreach_cadence_days: 60
+  tier_3:
+    description: "Emerging KOLs — monitoring and initial engagement"
+    min_publications: 2
+    outreach_cadence_days: 90
+
+advisory_board:
+  max_candidates: 15
+  diversity_requirements:
+    min_institutions: 5
+    geographic_spread: true
+    min_academic_centers: 3
+    min_community_practice: 1
+
+new_kol_threshold:
+  min_publications_in_area: 3
+  recent_window_months: 12
+
+high_impact_journals:
+  min_impact_factor: 10
+  always_flag:
+    - "N Engl J Med"
+    - "Lancet"
+    - "JAMA"
+    - "Nature Medicine"
+    - "Cell"
+    - "Science"

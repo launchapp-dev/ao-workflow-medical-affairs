@@ -1,0 +1,60 @@
+congresses:
+  - id: asco-2026
+    name: "ASCO Annual Meeting 2026"
+    abbreviation: "ASCO"
+    therapeutic_area: oncology
+    dates:
+      start: "2026-05-29"
+      end: "2026-06-02"
+    search_terms:
+      - "ASCO 2026"
+      - "American Society of Clinical Oncology 2026"
+    priority: high
+
+  - id: eular-2026
+    name: "EULAR Annual European Congress of Rheumatology 2026"
+    abbreviation: "EULAR"
+    therapeutic_area: immunology
+    dates:
+      start: "2026-06-10"
+      end: "2026-06-13"
+    search_terms:
+      - "EULAR 2026"
+      - "European Alliance of Associations for Rheumatology 2026"
+    priority: high
+
+  - id: esmo-2026
+    name: "ESMO Congress 2026"
+    abbreviation: "ESMO"
+    therapeutic_area: oncology
+    dates:
+      start: "2026-09-11"
+      end: "2026-09-15"
+    search_terms:
+      - "ESMO 2026"
+      - "European Society for Medical Oncology 2026"
+    priority: medium
+
+  - id: ash-2026
+    name: "ASH Annual Meeting 2026"
+    abbreviation: "ASH"
+    therapeutic_area: oncology
+    dates:
+      start: "2026-12-05"
+      end: "2026-12-08"
+    search_terms:
+      - "ASH 2026"
+      - "American Society of Hematology 2026"
+    priority: medium
+
+  - id: acr-2026
+    name: "ACR Convergence 2026"
+    abbreviation: "ACR"
+    therapeutic_area: immunology
+    dates:
+      start: "2026-11-14"
+      end: "2026-11-19"
+    search_terms:
+      - "ACR Convergence 2026"
+      - "American College of Rheumatology 2026"
+    priority: high

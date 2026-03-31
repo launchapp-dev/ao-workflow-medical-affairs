@@ -1,0 +1,369 @@
+phases:
+  # --- literature-scan workflow phases ---
+
+  build-search-queries:
+    mode: command
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    command:
+      program: bash
+      args: ["-c", "bash scripts/build-queries.sh"]
+      cwd_mode: project_root
+      timeout_secs: 30
+
+  fetch-publications:
+    mode: agent
+    agent: literature-searcher
+    directive: |
+      Execute the weekly literature scan against PubMed E-utilities.
+
+      1. Read the latest query file from data/queries/ (highest timestamp filename).
+      2. For each therapeutic area in the query file:
+         a. Call PubMed esearch endpoint to retrieve PMIDs for publications in the date range.
+         b. Load data/publications/seen-pmids.json (create empty array if it doesn't exist).
+         c. Filter out already-seen PMIDs.
+         d. Batch the new PMIDs into groups of 20 and call efetch to retrieve full XML records.
+         e. Parse each XML record: extract PMID, title, all authors with affiliations, journal
+            name, volume/issue/pages, full abstract, MeSH terms, publication types, DOI,
+            electronic publication date, and print publication date.
+      3. Write all new publication records to data/publications/{timestamp}.json as a JSON array.
+      4. Append all new PMIDs to data/publications/seen-pmids.json.
+      5. Log a summary: how many publications found per therapeutic area.
+
+      If no publications were found across all therapeutic areas, set verdict to "none".
+      If any publications were found, set verdict to "found".
+
+      Output exactly this JSON as your final line:
+      {"verdict": "found" | "none", "count": <total_new_pubs>, "therapeutic_areas": [...], "timestamp": "..."}
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    decision_contract:
+      required_fields: [verdict, count, therapeutic_areas]
+
+  classify-evidence:
+    mode: agent
+    agent: evidence-classifier
+    directive: |
+      Classify publications from the most recent scan by evidence level and therapeutic relevance.
+
+      1. Read the latest publications file from data/publications/ (highest timestamp).
+         If the file has 0 publications, output {"verdict": "insufficient", "high_evidence_count": 0, "critical_relevance_count": 0}.
+      2. Read config/search-config.yaml to understand in-scope therapeutic areas and keywords.
+      3. For each publication, determine:
+         - evidence_level: meta-analysis | systematic-review | rct | cohort | case-control |
+           case-series | case-report | review | editorial | guideline
+           (Classify based on publication type field from PubMed, title, and abstract.
+            Use sequential-thinking for ambiguous designs.)
+         - therapeutic_relevance: critical | important | background | not-relevant
+           (critical = directly addresses our product indication, competitor outcome data,
+            or a safety signal. important = related mechanism/biomarker/adjacent indication.
+            background = general disease biology. not-relevant = outside scope.)
+      4. Write classified data to data/classified/{timestamp}.json — all original fields
+         preserved, plus evidence_level and therapeutic_relevance added.
+      5. Count high-evidence publications (level: meta-analysis, systematic-review, rct).
+      6. Count critical-relevance publications.
+
+      "sufficient" = high_evidence_count >= 2 OR critical_relevance_count >= 3.
+      "insufficient" = below those thresholds.
+
+      Output exactly this JSON as your final line:
+      {"verdict": "sufficient" | "insufficient", "high_evidence_count": <n>, "critical_relevance_count": <n>}
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    decision_contract:
+      required_fields: [verdict, high_evidence_count, critical_relevance_count]
+
+  synthesize-evidence:
+    mode: agent
+    agent: synthesizer
+    directive: |
+      Synthesize the classified evidence from the latest scan into structured evidence summaries.
+
+      1. Read data/classified/{latest timestamp}.json for the new classified publications.
+      2. Read data/summaries/cumulative.json (create empty structure if it doesn't exist):
+         {"therapeutic_areas": {}, "last_updated": null, "total_publications_processed": 0}
+      3. Group new publications by therapeutic_area (based on their relevance classification
+         and the MeSH terms/keywords matching config/search-config.yaml therapeutic areas).
+      4. For each therapeutic area with new publications:
+         a. Use sequential-thinking MCP to reason through the evidence:
+            - What new findings emerged this week?
+            - Do they confirm, contradict, or extend prior findings in cumulative.json?
+            - What knowledge gaps remain?
+            - What are the clinical and strategic implications?
+         b. Produce a structured area summary with:
+            - key_findings: array of {finding, confidence: high|moderate|low, supporting_pmids: [...]}
+            - new_vs_prior: "confirms" | "contradicts" | "extends" | "novel"
+            - knowledge_gaps: array of strings
+            - clinical_implications: array of strings
+            - recommended_actions: array of strings (for medical affairs team)
+      5. Write per-scan summaries to data/summaries/{timestamp}.json.
+      6. Merge into data/summaries/cumulative.json: append new findings, update totals.
+      7. Write human-readable markdown to output/evidence-summaries/{YYYY-MM-DD}.md with:
+         - Header: "Weekly Evidence Summary — {date}"
+         - Section per therapeutic area
+         - Evidence table: | Publication | Design | Key Finding | Relevance |
+         - Synthesis narrative (2-3 paragraphs)
+         - Action items (bulleted)
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  update-kol-profiles:
+    mode: agent
+    agent: kol-tracker
+    directive: |
+      Update KOL profiles from the latest publication scan.
+
+      1. Read data/publications/{latest timestamp}.json.
+      2. Read data/kol/profiles.json (create empty {} if it doesn't exist).
+      3. Read config/kol-config.yaml for tier thresholds and new KOL detection settings.
+      4. For each publication:
+         a. Extract all authors with their affiliations.
+         b. Match each author to existing profiles using name + institution fuzzy match
+            (same last name, same first initial, overlapping institution words).
+         c. For matched KOLs:
+            - Increment publication_count
+            - Add to recent_publications (keep only last 20, sorted by date)
+            - Add co-authors to their co_authors list (bidirectional)
+            - Update last_seen_date
+            - Recalculate therapeutic_areas based on MeSH terms of their publications
+            - Update trend (comparing publication_count over last 90 days vs prior 90 days)
+            - Set engagement_flag if appropriate (high-impact journal, guideline, congress burst)
+         d. For unmatched authors who appear in 3+ publications across all scans:
+            - Create new profile with tier "monitoring"
+      5. Recalculate tier for all profiles based on publication_count thresholds in config.
+      6. Write updated profiles to data/kol/profiles.json.
+      7. Write a change log to data/kol/updates/{timestamp}.json:
+         {"updated": [...kol_ids], "new": [...kol_ids], "flagged": [...{kol_id, flag_reason}]}
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  # --- monthly-kol-review workflow phases ---
+
+  aggregate-kol-data:
+    mode: command
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    command:
+      program: bash
+      args: ["-c", "bash scripts/aggregate-kol.sh"]
+      cwd_mode: project_root
+      timeout_secs: 60
+
+  generate-engagement-plan:
+    mode: agent
+    agent: briefing-generator
+    directive: |
+      Generate the monthly KOL engagement plan.
+
+      1. Read data/kol/monthly-aggregate/{current-month YYYY-MM}.json (written by aggregate-kol-data).
+      2. Read data/kol/profiles.json for current KOL profile details.
+      3. Read data/kol/engagement-log.json (create empty [] if it doesn't exist) for
+         engagement history (last contact dates, meeting types, outcomes).
+      4. Read config/kol-config.yaml for tier definitions, advisory board criteria,
+         outreach cadence requirements.
+
+      Produce the monthly KOL Engagement Plan document:
+
+      SECTION 1 — Immediate Outreach Required (Tier-1 overdue or flagged)
+        For each: name, affiliation, reason for outreach, suggested talking points based on
+        their latest publications, suggested meeting format (MSL visit, advisory board, publication discussion)
+
+      SECTION 2 — Advisory Board Candidates
+        Ranked list of up to 15 candidates meeting diversity requirements from kol-config.yaml.
+        For each: name, institution, therapeutic expertise, h-index proxy, recent key publication.
+
+      SECTION 3 — Relationship Health Dashboard
+        Table: KOL Name | Tier | Days Since Contact | Trend | Engagement Health (Green/Yellow/Red)
+
+      SECTION 4 — Upcoming Engagement Opportunities
+        - KOLs presenting at upcoming congresses (from config/congresses.yaml)
+        - KOLs with publications recently accepted (engagement_flag = new_high_impact_paper)
+        - Emerging KOLs crossing into tier_3 threshold
+
+      Write final document to output/kol-reports/{YYYY-MM}-engagement-plan.md.
+      Write structured plan to data/kol/engagement-plan/{YYYY-MM}.json.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  # --- quarterly-publication-plan workflow phases ---
+
+  assess-evidence-landscape:
+    mode: agent
+    agent: synthesizer
+    directive: |
+      Assess the current evidence landscape to identify publication opportunities for the quarter.
+
+      1. Read data/summaries/cumulative.json for the full evidence base.
+      2. Read config/product-milestones.yaml for upcoming product milestones with their
+         publication needs.
+      3. Read data/publication-planning/pipeline.json (create empty {publications: []} if missing)
+         to understand what's already planned.
+      4. For each product milestone in the next 18 months:
+         a. Map each publication need to the evidence base:
+            - Does evidence exist to support this publication? (gap vs. available)
+            - Is the evidence strong enough? (evidence level assessment)
+            - What additional data might be needed?
+         b. Use sequential-thinking MCP to reason through strategic publication positioning:
+            - What is the narrative we're trying to build?
+            - Which gaps are most critical given the milestone timeline?
+            - Where are competitors likely to publish?
+      5. Produce a landscape assessment with:
+         - evidence_inventory: what we have (by therapeutic area, evidence level)
+         - gaps_by_priority: ranked gaps with strategic rationale
+         - milestone_readiness: for each milestone, ready/partial/not_ready
+         - competitive_landscape_notes: known or anticipated competitor publications
+      6. Write to data/publication-planning/{quarter e.g. 2026-Q2}-landscape.json.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  generate-publication-plan:
+    mode: agent
+    agent: briefing-generator
+    directive: |
+      Generate the quarterly publication plan based on the evidence landscape assessment.
+
+      1. Read data/publication-planning/{current-quarter}-landscape.json.
+      2. Read data/publication-planning/pipeline.json (existing planned publications).
+      3. Read data/kol/profiles.json to identify suitable author teams.
+      4. Read config/congresses.yaml to avoid submitting manuscripts right before major congresses
+         (data should be presented at congress first if timing allows).
+
+      Produce the Quarterly Publication Plan document:
+
+      EXECUTIVE SUMMARY
+        - Quarter, product focus, top 3 strategic priorities
+
+      PRIORITY PUBLICATIONS (ranked 1–N by strategic value)
+        For each:
+        - Title/working title
+        - Publication type (original research, review, case series, letter)
+        - Target journal (primary + 2 backups, with impact factors)
+        - Strategic rationale (which gap it fills, which milestone it supports)
+        - Recommended author team (lead author from KOL profiles + co-authors)
+        - Estimated submission date
+        - Data availability status (available now / needs analysis / needs collection)
+        - Resource requirements (writing support, statistics, medical review)
+
+      TIMELINE VIEW
+        Gantt-style table showing all publications against quarters
+
+      RESOURCE SUMMARY
+        Total writing support hours, statistical support needed
+
+      Write final document to output/publication-plans/{quarter}.md.
+      Update data/publication-planning/pipeline.json with new planned publications.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  # --- congress-coverage workflow phases ---
+
+  fetch-congress-abstracts:
+    mode: agent
+    agent: literature-searcher
+    directive: |
+      Fetch abstracts and publications related to the target congress from PubMed.
+
+      1. Read config/congresses.yaml to find the congress entry matching the congress-id
+         provided in the task description (or use the next upcoming congress if not specified).
+      2. Determine the congress ID (e.g., "asco-2026") and create directory data/congress/{id}/.
+      3. For each search_term in the congress config:
+         a. Build a PubMed esearch query combining the search term with the congress date range:
+            term = "{search_term}[All Fields]" AND "{year/yyyy}"[Publication Date]
+         b. Fetch PMIDs via esearch
+         c. Fetch full records via efetch for all PMIDs
+      4. Also search for the congress meeting publications:
+         term = "{congress_name}"[All Fields] OR "{congress abbreviation} {year}"[All Fields]
+      5. Deduplicate across search terms (same PMID from multiple queries = one record).
+      6. Write all retrieved records to data/congress/{id}/{timestamp}.json.
+
+      Output decision contract:
+      {"verdict": "found" | "none", "count": <n>, "congress_id": "...", "timestamp": "..."}
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    decision_contract:
+      required_fields: [verdict, count, congress_id]
+
+  classify-congress-evidence:
+    mode: agent
+    agent: evidence-classifier
+    directive: |
+      Classify congress abstracts by relevance and evidence contribution.
+
+      1. Read data/congress/{congress-id}/{latest timestamp}.json.
+         (Determine congress-id from the file listing in data/congress/ — use the most recently
+          modified subdirectory if not specified in task context.)
+      2. Read config/search-config.yaml for therapeutic areas in scope.
+      3. Read config/product-milestones.yaml to understand what product-relevant data to watch for.
+      4. For each abstract/publication:
+         - Classify evidence_level (same taxonomy as main workflow)
+         - Classify therapeutic_relevance (critical/important/background/not-relevant)
+         - Flag competitive_intelligence: true if publication involves competitor products
+         - Flag safety_signal: true if publication reports unexpected adverse events for any
+           product in our therapeutic areas
+      5. Write classified data to data/congress/{congress-id}/classified.json.
+      6. Count "highlight" publications: critical OR competitive_intelligence OR safety_signal.
+
+      "noteworthy" = highlight_count >= 5 OR any safety_signal = true.
+      "routine" = highlight_count < 5 AND no safety_signals.
+
+      Output exactly this JSON as your final line:
+      {"verdict": "noteworthy" | "routine", "highlight_count": <n>, "safety_signals": <bool>}
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    decision_contract:
+      required_fields: [verdict, highlight_count]
+
+  generate-congress-report:
+    mode: agent
+    agent: briefing-generator
+    directive: |
+      Generate a comprehensive congress coverage report for the medical affairs team.
+
+      1. Read data/congress/{congress-id}/classified.json.
+         (Use the most recently modified subdirectory under data/congress/ for congress-id.)
+      2. Read config/congresses.yaml for the congress name, dates, and therapeutic area.
+      3. Read data/kol/profiles.json to identify known KOLs who presented.
+
+      Produce the Congress Coverage Report:
+
+      EXECUTIVE SUMMARY
+        - Congress name, dates, total abstracts reviewed
+        - Top 3 takeaways for medical directors (1-2 sentences each)
+        - Any safety signals requiring immediate attention (RED FLAG section if applicable)
+
+      KEY PRESENTATIONS — OUR THERAPEUTIC AREAS
+        For each critical/important publication:
+        - Abstract title and presenting author
+        - Key findings (3-5 bullets)
+        - Strategic implications for medical affairs
+        - Evidence level classification
+
+      COMPETITIVE INTELLIGENCE
+        Table: Competitor | Indication | Key Data Presented | Our Response Considerations
+
+      KOL ACTIVITY
+        Which of our tracked KOLs presented? What topics?
+        New KOLs identified at this congress?
+
+      ACTION ITEMS
+        Numbered, assignable action items:
+        - Follow-up publications to monitor
+        - KOL engagement triggered by congress activity
+        - MSL talking point updates needed
+        - Any safety reporting requirements
+
+      Write final report to output/congress-reports/{congress-id}.md.
+    capabilities:
+      mutates_state: true
+      writes_files: true

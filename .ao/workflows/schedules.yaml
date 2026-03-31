@@ -1,0 +1,15 @@
+schedules:
+  - id: weekly-literature-scan
+    cron: "0 6 * * 1"
+    workflow_ref: literature-scan
+    enabled: true
+
+  - id: monthly-kol-review
+    cron: "0 9 1 * *"
+    workflow_ref: monthly-kol-review
+    enabled: true
+
+  - id: quarterly-publication-plan
+    cron: "0 9 1 1,4,7,10 *"
+    workflow_ref: quarterly-publication-plan
+    enabled: true

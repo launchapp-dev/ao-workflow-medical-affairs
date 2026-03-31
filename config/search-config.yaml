@@ -1,0 +1,46 @@
+therapeutic_areas:
+  - name: oncology
+    mesh_terms:
+      - "Neoplasms"
+      - "Antineoplastic Agents"
+      - "Neoplasm Proteins"
+    keywords:
+      - "checkpoint inhibitor"
+      - "CAR-T cell therapy"
+      - "tumor microenvironment"
+      - "PD-1"
+      - "PD-L1"
+      - "CTLA-4"
+    journals_preferred:
+      - "N Engl J Med"
+      - "Lancet Oncol"
+      - "J Clin Oncol"
+      - "Cancer Cell"
+      - "Nature Medicine"
+
+  - name: immunology
+    mesh_terms:
+      - "Immune System Diseases"
+      - "Immunotherapy"
+      - "Autoimmune Diseases"
+    keywords:
+      - "biologic therapy"
+      - "autoimmune"
+      - "IL-17 inhibitor"
+      - "JAK inhibitor"
+      - "TNF inhibitor"
+      - "B cell depletion"
+    journals_preferred:
+      - "N Engl J Med"
+      - "Lancet"
+      - "Ann Rheum Dis"
+      - "Arthritis Rheumatol"
+      - "J Autoimmun"
+
+search_settings:
+  max_results_per_area: 50
+  date_range_days: 7
+  sort_by: "pub_date"
+  retmax: 50
+  # Optional: set NCBI API key in environment to increase rate limit to 10 req/sec
+  # ncbi_api_key_env: "NCBI_API_KEY"

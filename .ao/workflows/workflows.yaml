@@ -1,0 +1,68 @@
+default_workflow_ref: literature-scan
+
+workflows:
+  - id: literature-scan
+    name: "Weekly Literature Scan"
+    description: "Weekly PubMed monitoring: build queries → fetch publications → classify evidence → synthesize → update KOL profiles"
+    phases:
+      - build-search-queries
+      - fetch-publications:
+          on_verdict:
+            none:
+              target: update-kol-profiles
+      - classify-evidence:
+          on_verdict:
+            insufficient:
+              target: update-kol-profiles
+          max_rework_attempts: 2
+      - synthesize-evidence
+      - update-kol-profiles
+    post_success:
+      merge:
+        strategy: squash
+        target_branch: main
+        create_pr: true
+        auto_merge: true
+        cleanup_worktree: true
+
+  - id: monthly-kol-review
+    name: "Monthly KOL Review"
+    description: "Monthly KOL engagement tracking: aggregate monthly data → generate engagement plan"
+    phases:
+      - aggregate-kol-data
+      - generate-engagement-plan
+    post_success:
+      merge:
+        strategy: squash
+        target_branch: main
+        create_pr: true
+        auto_merge: true
+        cleanup_worktree: true
+
+  - id: quarterly-publication-plan
+    name: "Quarterly Publication Plan"
+    description: "Quarterly publication strategy: assess evidence landscape → generate publication plan"
+    phases:
+      - assess-evidence-landscape
+      - generate-publication-plan
+    post_success:
+      merge:
+        strategy: squash
+        target_branch: main
+        create_pr: true
+        auto_merge: true
+        cleanup_worktree: true
+
+  - id: congress-coverage
+    name: "Congress Coverage"
+    description: "On-demand congress abstract monitoring: fetch congress publications → classify → generate coverage report"
+    phases:
+      - fetch-congress-abstracts:
+          on_verdict:
+            none:
+              target: end
+      - classify-congress-evidence:
+          on_verdict:
+            routine:
+              target: end
+      - generate-congress-report
